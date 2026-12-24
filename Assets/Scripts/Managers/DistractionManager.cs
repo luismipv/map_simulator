@@ -27,16 +27,21 @@ public class DistractionManager : MonoBehaviour
 
         List<Student> infectable = new List<Student>();
         
+        float effectiveRadius = contagionRadius;
+        if (RoguelikeManager.Instance != null && RoguelikeManager.Instance.activeBossRule == BossRuleType.PhoneCraze)
+        {
+            effectiveRadius *= 2f;
+        }
+        
         foreach (Student s in gameLogic.allStudents)
         {
             if (s != source && (s.currentState == StudentState.Working || s.currentState == StudentState.Resting))
             {
-                // ¡CORRECCIÓN CRÍTICA! Aplanamos la Y y usamos Vector3 para medir bien en 3D
                 Vector3 posSource = new Vector3(source.transform.position.x, 0, source.transform.position.z);
                 Vector3 posS = new Vector3(s.transform.position.x, 0, s.transform.position.z);
                 
                 float distance = Vector3.Distance(posSource, posS);
-                if (distance <= contagionRadius) infectable.Add(s);
+                if (distance <= effectiveRadius) infectable.Add(s);
             }
         }
         
@@ -45,15 +50,30 @@ public class DistractionManager : MonoBehaviour
             int randomIndex = Random.Range(0, infectable.Count);
             Student target = infectable[randomIndex];
 
-            if (Random.Range(0f, 100f) <= 40f) 
+            float contagionChance = 40f;
+            // Flojo + Flojo: contagio de chisme/distracción acelerado
+            if (source.personalityData != null && source.personalityData.personalityType == StudentPersonality.Slacker &&
+                SpatialManager.Instance != null &&
+                SpatialManager.Instance.neighborGraph.TryGetValue(source, out List<Student> sourceNeighbors))
+            {
+                foreach (Student n in sourceNeighbors)
+                {
+                    if (n != null && n.personalityData != null && n.personalityData.personalityType == StudentPersonality.Slacker)
+                    {
+                        contagionChance = 80f;
+                        break;
+                    }
+                }
+            }
+
+            if (Random.Range(0f, 100f) <= contagionChance) 
             {
                 target.ChangeState(StudentState.Distracted);
                 source.ShowBubble("Te tengo chisme...", Color.orange);
-                source.ShowFloatingText($"¡El chisme pegó! {source.studentName} distrajo a su vecino {target.studentName}",Color.white);
-                target.ShowBubble("Cuenta!", Color.orange);
-                AudioManager.Instance.PostEvent("Student_Distraction_Successful", target.gameObject); //SONIDO
-                TutorialManager.Instance.ReportTrigger(TutorialTrigger.StudentDistractedByOtherStudent);
-                //Debug.Log($"¡El chisme pegó! {source.studentName} distrajo a su vecino {target.studentName}");
+                source.ShowFloatingText($"¡El chisme pegó! {source.studentName} distrajo a su vecino {target.studentName}", Color.white);
+                target.ShowBubble("¡Cuenta!", Color.orange);
+                if (AudioManager.Instance != null) AudioManager.Instance.PostEvent("Student_Distraction_Successful", target.gameObject);
+                TutorialManager.Instance?.ReportTrigger(TutorialTrigger.StudentDistractedByOtherStudent);
             }
             else
             {

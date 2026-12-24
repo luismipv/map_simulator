@@ -15,3 +15,4 @@ MonoBehaviour:
   toolName: Tarea
   toolDescription: Darle una tarea extra al alumno para que aprenda, no abuses.
   toolIcon: {fileID: 0}
+  energyCost: 1

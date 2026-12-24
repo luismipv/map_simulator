@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: ToonShader_Students
-  m_Shader: {fileID: -6465566751694194690, guid: fd5d4e204e7f94b9184c71b258315d6a, type: 3}
+  m_Shader: {fileID: 4800000, guid: c702861c435c148fd9dac5d766efa2c9, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -24,6 +24,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: fd18b449bbcd3be418cbd783e8ffeba4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Texture:
         m_Texture: {fileID: 2800000, guid: fd18b449bbcd3be418cbd783e8ffeba4, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -42,13 +46,23 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _HalftoneMask: 1
     - _Max: 1.52
     - _Min: 0.77
+    - _OutlineGroup: 1
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _RedToSlateBlend: 0
+    - _RimMask: 0.55
     - _Shades: 0.4
+    - _ShadowReceiveStrength: 0.85
+    - _SpecularMask: 0.3
+    - _TopCapBlend: 0
     m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Base_Color: {r: 1, g: 1, b: 1, a: 1}
+    - _SlateReplaceColor: {r: 0.45499992, g: 0.54499996, b: 0.651, a: 1}
+    - _TopCapColor: {r: 0.24299997, g: 0.19599995, b: 0.33699998, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &274190432073699921

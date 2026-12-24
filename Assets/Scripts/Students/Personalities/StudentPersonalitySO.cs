@@ -33,6 +33,8 @@ public class StudentPersonalitySO : ScriptableObject
     public float learningRateMod = 1f;
     public float stressRateMod = 1f;
     public float recoveryRateMod = 1f;
+    [Tooltip("Multiplicador de efectividad de herramientas del maestro sobre este alumno (ej. Normal = 1.5).")]
+    public float toolEffectivenessMod = 1f;
 
     [Header("Probabilidades de Distracción")]
    [Range(0f, 100f)] public float distractionProbability = 8f;
@@ -77,5 +79,25 @@ public class StudentPersonalitySO : ScriptableObject
     public virtual void EvaluateSpecialBehaviors(Student student, bool distractionsEnabled)
     {
         // Por defecto (Personalidad Normal), no hacen nada raro en el Update.
+    }
+
+    public virtual void OnBurnoutTriggered(Student student)
+    {
+        if (student == null) return;
+
+        // Ansioso: si colapsa en Burnout, contagia +25 de estrés a sus vecinos
+        if (personalityType == StudentPersonality.Anxious &&
+            SpatialManager.Instance != null &&
+            SpatialManager.Instance.neighborGraph.TryGetValue(student, out List<Student> neighbors))
+        {
+            foreach (Student neighbor in neighbors)
+            {
+                if (neighbor == null || neighbor == student) continue;
+                if (neighbor.currentState == StudentState.DroppedOut || neighbor.currentState == StudentState.Graduated) continue;
+
+                neighbor.ModifyStressInstant(25f);
+                neighbor.ShowFloatingText("¡Pánico contagioso! [STRESS]", Color.red);
+            }
+        }
     }
 }

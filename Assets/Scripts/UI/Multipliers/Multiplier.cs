@@ -100,6 +100,7 @@ public class Multiplier : MonoBehaviour
 
     private void TriggerExpandAnimation(float delay = 0f, float pitchMultiplier = 1f)
     {
+        if (!isActiveAndEnabled || !gameObject.activeInHierarchy) return;
         if (expandCoroutine != null) StopCoroutine(expandCoroutine);
         expandCoroutine = StartCoroutine(ExpandFromZero(0.3f, delay, pitchMultiplier));
     }

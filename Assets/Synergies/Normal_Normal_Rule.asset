@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b486db072aa114593a7164297e895288, type: 3}
   m_Name: Normal_Normal_Rule
   m_EditorClassIdentifier: Assembly-CSharp::SynergyRuleSO
-  personalityA: {fileID: 0}
-  personalityB: {fileID: 0}
-  learningMultA: 1
+  personalityA: 0
+  personalityB: 0
+  learningMultA: 1.25
   stressMultA: 1
-  learningMultB: 1
+  learningMultB: 1.25
   stressMultB: 1

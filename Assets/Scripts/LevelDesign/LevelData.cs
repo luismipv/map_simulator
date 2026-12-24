@@ -33,6 +33,10 @@ public class LevelData : ScriptableObject
     public int totalPartials = 3;
     public float initialLearningQuota = 100f; 
     public float quotaIncreasePerPartial = 50f;
+    [Tooltip("Si es > 1, escala el temario multiplicativamente entre parciales (ej. 1.4 = 100 -> 140 -> 200).")]
+    public float quotaMultiplierPerPartial = 1.4f;
+    [Tooltip("Proporción de estrés final heredado al siguiente parcial (Snowball).")]
+    [Range(0f, 1f)] public float inheritedStressRatio = 0.30f;
     public float minGlobalTimer = 70f;
     public float maxGlobalTimer = 120f; 
     public float timeReductionPerPartial = 30f;
@@ -40,8 +44,14 @@ public class LevelData : ScriptableObject
     [Tooltip("Multiplicador de velocidad. 1 = Normal, 2 = Doble, etc.")]
     [Range(1f, 6f)] public float learningSpeedMultiplier = 1f;
 
+    [Header("Energía del Maestro")]
+    public int teacherMaxEnergy = 5;
+    public float teacherStartingEnergy = 3f;
+    public float teacherEnergyRechargeSeconds = 2.8f;
+
     [Space(15)]
     [Header("=== 5. INTERRUPTORES DE MECÁNICAS ===")]
+    public bool enablePreparationPhase = true;
     public bool enableTimer = true;
     public bool enableDistractions = true;
     public bool enableSynergies = true;

@@ -17,4 +17,4 @@ MonoBehaviour:
   learningMultA: 1
   stressMultA: 1
   learningMultB: 1
-  stressMultB: 1.05
+  stressMultB: 1

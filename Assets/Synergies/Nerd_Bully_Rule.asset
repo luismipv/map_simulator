@@ -15,6 +15,6 @@ MonoBehaviour:
   personalityA: 1
   personalityB: 4
   learningMultA: 1
-  stressMultA: 1.4
-  learningMultB: 1.2
+  stressMultA: 1.8
+  learningMultB: 1
   stressMultB: 1

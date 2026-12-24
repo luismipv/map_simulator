@@ -13,8 +13,8 @@ public class StudentResultRow : MonoBehaviour
     public TextMeshProUGUI verdictText;
 
     [Header("Barras Visuales (Efecto Bloodborne)")]
-    public Slider learningSlider; // La barra verde (frente)
-    public Slider stressSlider;   // La barra roja fantasma (atrás)
+    public Slider learningSlider;
+    public Slider stressSlider;
 
     [Header("Ritmo")]
     public float countSpeed = 0.02f;
@@ -26,106 +26,119 @@ public class StudentResultRow : MonoBehaviour
 
     private IEnumerator RunAnimationFlow(StudentEvalData data, int passingQuota)
     {
-        // 1. LIMPIEZA
-        nameText.text = data.studentName;
-        learningText.text = "0";
-        stressText.text = "";
-        penaltyText.text = "";
-        verdictText.text = "";
-        
-        if(learningSlider != null) learningSlider.value = 0f;
-        if(stressSlider != null) stressSlider.value = 0f;
+        float safeQuota = Mathf.Max(1, passingQuota);
 
-        yield return new WaitForSeconds(Random.Range(0f, 0.3f));
+        if (nameText != null) nameText.text = data.studentName;
+        if (learningText != null) { learningText.color = Color.white; learningText.text = "0"; }
+        if (stressText != null) stressText.text = "";
+        if (penaltyText != null) penaltyText.text = "";
+        if (verdictText != null) verdictText.text = "";
+        
+        if (learningSlider != null) learningSlider.value = 0f;
+        if (stressSlider != null) stressSlider.value = 0f;
+
+        yield return new WaitForSecondsRealtime(Random.Range(0f, 0.2f));
 
         int currentLearning = 0;
         int targetLearning = Mathf.RoundToInt(data.rawLearning);
-        int finalScore = targetLearning;
+        int finalScore = Mathf.RoundToInt(data.finalLearning > 0f || data.rawStress >= 80f ? data.finalLearning : data.rawLearning);
+        int step = Mathf.Max(1, targetLearning / 35);
 
-        // 2. SUBIDA DE PUNTOS (Ambas barras suben juntas)
+        // 2. SUBIDA DE PUNTOS (escalada contra passingQuota)
         while (currentLearning < targetLearning)
         {
-            currentLearning++;
-            learningText.text = currentLearning.ToString();
+            currentLearning = Mathf.Min(targetLearning, currentLearning + step);
+            if (learningText != null) learningText.text = currentLearning.ToString();
             
-            if(learningSlider != null) learningSlider.value = currentLearning / 100f;
-            if(stressSlider != null) stressSlider.value = currentLearning / 100f; // La roja persigue a la verde
+            float normalized = Mathf.Clamp01(currentLearning / safeQuota);
+            if (learningSlider != null) learningSlider.value = normalized;
+            if (stressSlider != null) stressSlider.value = normalized;
             
-            yield return new WaitForSeconds(countSpeed);
+            yield return new WaitForSecondsRealtime(countSpeed);
         }
 
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSecondsRealtime(0.35f);
 
         // 3. ESTRÉS Y PENALIZACIÓN
-        stressText.color = Color.red;
-        stressText.text = $" Estrés: {Mathf.RoundToInt(data.rawStress)}%";
+        if (stressText != null) stressText.text = $" Estrés: {Mathf.RoundToInt(data.rawStress)}%";
         
         if (data.rawStress >= 80f)
         {
+            if (stressText != null) stressText.color = Color.red;
+
             if (data.penaltyMode == ExamPenaltyMode.PanicAttack)
             {
-                stressText.color = Color.red;
-                penaltyText.color = Color.red;
-                penaltyText.text = "Castigo: -20 pts";
-                
-                yield return new WaitForSeconds(0.5f);
-
-                int penaltyTarget = targetLearning - 20;
-                learningText.color = Color.red; 
-
-                // ¡EL EFECTO BLOODBORNE!
-                // 1. La barra verde baja de un solo golpe, revelando el daño en rojo detrás
-                if(learningSlider != null) learningSlider.value = penaltyTarget / 100f;
-                
-                // Un micro-segundo de pausa para que el jugador sufra viendo el cacho rojo
-                yield return new WaitForSeconds(0.3f);
-                
-                // 2. Ahora la barra roja se drena junto con los números
-                while (currentLearning > penaltyTarget)
+                int loss = Mathf.Max(0, targetLearning - finalScore);
+                if (penaltyText != null)
                 {
-                    currentLearning--;
-                    learningText.text = currentLearning.ToString();
-                    
-                    if(stressSlider != null) stressSlider.value = currentLearning / 100f;
-                    
-                    yield return new WaitForSeconds(countSpeed * 2f);
+                    penaltyText.color = Color.red;
+                    penaltyText.text = $"Pánico: -{loss} pts";
                 }
-                finalScore = penaltyTarget;
+                
+                yield return new WaitForSecondsRealtime(0.35f);
+
+                if (learningText != null) learningText.color = Color.red; 
+                if (learningSlider != null) learningSlider.value = Mathf.Clamp01(finalScore / safeQuota);
+                
+                yield return new WaitForSecondsRealtime(0.2f);
+
+                int downStep = Mathf.Max(1, loss / 20);
+                while (currentLearning > finalScore)
+                {
+                    currentLearning = Mathf.Max(finalScore, currentLearning - downStep);
+                    if (learningText != null) learningText.text = currentLearning.ToString();
+                    if (stressSlider != null) stressSlider.value = Mathf.Clamp01(currentLearning / safeQuota);
+                    
+                    yield return new WaitForSecondsRealtime(countSpeed);
+                }
             }
             else if (data.penaltyMode == ExamPenaltyMode.MoneyFine)
             {
-                stressText.color = new Color(1f, 0.5f, 0f);
-                penaltyText.color = new Color(1f, 0.5f, 0f);
-                penaltyText.text = "Multa al Mtro.";
-            }
-            else if (data.penaltyMode == ExamPenaltyMode.Snowball)
-            {
-                stressText.color = Color.red;
-                penaltyText.text = "¡Burnout!";
+                if (stressText != null) stressText.color = new Color(1f, 0.5f, 0f);
+                if (penaltyText != null)
+                {
+                    penaltyText.color = new Color(1f, 0.5f, 0f);
+                    penaltyText.text = "Multa al Mtro.";
+                }
             }
         }
         else
         {
-            stressText.color = Color.green;
+            if (stressText != null) stressText.color = Color.green;
+            if (data.penaltyMode == ExamPenaltyMode.Snowball && data.rawStress > 5f && penaltyText != null)
+            {
+                penaltyText.color = new Color(1f, 0.75f, 0.3f);
+                penaltyText.text = "Estrés heredado";
+            }
         }
 
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSecondsRealtime(0.3f);
 
         // 4. VEREDICTO
-        if (data.isGraduated)
+        if (verdictText != null)
         {
-            verdictText.color = Color.yellow;
-            verdictText.text = "¡GRADUADO!";
-        }
-        else if (finalScore >= passingQuota)
-        {
-            verdictText.color = Color.green;
-            verdictText.text = "APROBADO";
-        }
-        else
-        {
-            verdictText.color = Color.red;
-            verdictText.text = "REPROBADO";
+            if (data.isGraduated)
+            {
+                verdictText.color = Color.yellow;
+                verdictText.text = "¡GRADUADO!";
+            }
+            else if (data.droppedOutThisRound)
+            {
+                verdictText.color = Color.red;
+                verdictText.text = "BAJA";
+            }
+            else if (finalScore >= passingQuota)
+            {
+                verdictText.color = Color.green;
+                verdictText.text = data.extraPoints >= 1f
+                    ? $"APROBADO (+{Mathf.FloorToInt(data.extraPoints)})"
+                    : "APROBADO";
+            }
+            else
+            {
+                verdictText.color = new Color(1f, 0.4f, 0.2f);
+                verdictText.text = data.isAtRisk ? "EN RIESGO" : "REPROBADO";
+            }
         }
     }
 }

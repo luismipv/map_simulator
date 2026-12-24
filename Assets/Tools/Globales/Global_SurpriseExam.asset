@@ -16,3 +16,4 @@ MonoBehaviour:
   globalToolDescription: "Algunos aprender\xE1n, otros solo se estresar\xE1n, \xFAsalo
     con cuidado."
   globalToolIcon: {fileID: 0}
+  energyCost: 2

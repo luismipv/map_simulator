@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Tool_Tutoring
   m_EditorClassIdentifier: Assembly-CSharp::ToolTutoring
   toolName: "Asesor\xEDa"
-  toolDescription: "Darle atenci\xF3n especial a un alumno por 5 segundos para que
-    aprenda mejor, pero no puedes interactuar con otro alumno. "
+  toolDescription: "Atenci\xF3n especial 5s (te ocupa 1.2s). Si resuelve una Duda
+    del 50%, es instant\xE1neo y recupera Energ\xEDa."
   toolIcon: {fileID: 0}
+  energyCost: 2

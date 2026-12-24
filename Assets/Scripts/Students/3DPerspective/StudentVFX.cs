@@ -12,6 +12,23 @@ public class StudentVFX : MonoBehaviour
     public ParticleSystem flow;
     public ParticleSystem recover;
 
+    private Vector3 _baseFireScale = Vector3.one;
+    private bool _fireScaleCached;
+
+    private void Awake()
+    {
+        CacheFireScale();
+    }
+
+    private void CacheFireScale()
+    {
+        if (!_fireScaleCached && fire != null)
+        {
+            _baseFireScale = fire.transform.localScale;
+            _fireScaleCached = true;
+        }
+    }
+
     public void ActivateSmoke()
     {
         if (smoke != null)
@@ -70,6 +87,8 @@ public class StudentVFX : MonoBehaviour
     {
         if (fire != null)
         {
+            CacheFireScale();
+            fire.transform.localScale = _baseFireScale * 0.62f;
             fire.gameObject.SetActive(true);
             fire.Play();
         }

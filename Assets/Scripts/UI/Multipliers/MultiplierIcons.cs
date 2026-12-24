@@ -24,6 +24,8 @@ public class MultiplierIcons : MonoBehaviour
 
     public static Sprite GetIcon(ModifierID modifierID)
     {
-        return multiplierIcons[modifierID];
+        if (multiplierIcons != null && multiplierIcons.TryGetValue(modifierID, out Sprite icon))
+            return icon;
+        return null;
     }
 }

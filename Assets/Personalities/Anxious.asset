@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StudentPersonalitySO
   personalityType: 3
   personalityNameEs: Ansioso
-  learningRateMod: 1.1
-  stressRateMod: 1.5
-  recoveryRateMod: 0.5
+  learningRateMod: 1.3
+  stressRateMod: 1.35
+  recoveryRateMod: 0.75
   toolReactions:
   - tool: {fileID: 11400000, guid: 43f2748fd64634d89ae875bf151b8254, type: 2}
     stressMod: 2

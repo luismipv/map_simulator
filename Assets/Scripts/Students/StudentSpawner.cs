@@ -151,4 +151,76 @@ public class StudentSpawner : MonoBehaviour
     {
         return $"{firstNames[Random.Range(0, firstNames.Length)]} {lastNames[Random.Range(0, lastNames.Length)]}";
     }
+
+    public bool HasFreeSeat()
+    {
+        for (int i = 0; i < Seat.AllSeats.Count; i++)
+        {
+            Seat s = Seat.AllSeats[i];
+            if (s != null && s.currentStudent == null) return true;
+        }
+        return false;
+    }
+
+    public Student SpawnSingleStudent(StudentPersonalitySO personality)
+    {
+        if (personality == null || studentPrefab == null) return null;
+
+        Seat freeSeat = null;
+        for (int i = 0; i < Seat.AllSeats.Count; i++)
+        {
+            Seat s = Seat.AllSeats[i];
+            if (s != null && s.currentStudent == null)
+            {
+                freeSeat = s;
+                break;
+            }
+        }
+        if (freeSeat == null) return null;
+
+        GameObject newStudentObj = Instantiate(studentPrefab, freeSeat.transform.position, Quaternion.identity);
+        Student studentScript = newStudentObj.GetComponent<Student>();
+        freeSeat.AssignStudent(studentScript);
+
+        string generatedName = GenerateRandomName();
+        newStudentObj.name = generatedName;
+        studentScript.studentName = generatedName;
+        studentScript.personalityData = personality;
+
+        TMP_Text textUI = newStudentObj.GetComponentInChildren<TMP_Text>();
+        if (textUI != null) textUI.text = $"{generatedName}:\n0%";
+
+        if (studentAspectManager != null)
+            studentAspectManager.GenerateStudentRandomAppearance(newStudentObj, personality.personalityType);
+
+        if (Logic.Instance != null)
+        {
+            Logic.Instance.allStudents.Add(studentScript);
+            Logic.Instance.totalStudentsThisRound++;
+        }
+
+        if (SpatialManager.Instance != null)
+            SpatialManager.Instance.UpdateSpatialEffects(false);
+
+        return studentScript;
+    }
+
+    public List<StudentPersonalitySO> GetRandomRecruitChoices(int count = 3)
+    {
+        List<StudentPersonalitySO> result = new List<StudentPersonalitySO>();
+        if (availablePersonalities == null || availablePersonalities.Length == 0) return result;
+
+        List<StudentPersonalitySO> pool = new List<StudentPersonalitySO>(availablePersonalities);
+        for (int i = pool.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            StudentPersonalitySO tmp = pool[i];
+            pool[i] = pool[j];
+            pool[j] = tmp;
+        }
+
+        int take = Mathf.Min(count, pool.Count);
+        for (int i = 0; i < take; i++) result.Add(pool[i]);
+        return result;
+    }
 }

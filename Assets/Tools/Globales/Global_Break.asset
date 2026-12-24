@@ -15,3 +15,4 @@ MonoBehaviour:
   globalToolName: Recreo
   globalToolDescription: "Todos los alumnos descansan por 10 segundos y pierden estr\xE9s."
   globalToolIcon: {fileID: 0}
+  energyCost: 3

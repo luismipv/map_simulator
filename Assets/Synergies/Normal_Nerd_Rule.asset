@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SynergyRuleSO
   personalityA: 0
   personalityB: 1
-  learningMultA: 1.1
+  learningMultA: 1.35
   stressMultA: 1
-  learningMultB: 1.1
+  learningMultB: 1
   stressMultB: 1

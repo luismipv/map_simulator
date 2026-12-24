@@ -51,15 +51,64 @@ public class StudentInspectorUI : MonoBehaviour
         {
             closeButton.onClick.AddListener(ClosePanel);
         }
+
+        // Ocultar de inmediato para que no salga el panel oscuro en Start
+        ApplyNotebookTheme();
+        if (inspectorPanelRect != null)
+        {
+            inspectorPanelRect.anchoredPosition = new Vector2(hiddenPositionX, inspectorPanelRect.anchoredPosition.y);
+            inspectorPanelRect.gameObject.SetActive(false);
+        }
     }
 
     private void Start()
     {
-        if (inspectorPanelRect != null)
+        ApplyNotebookTheme();
+        if (!isVisible && inspectorPanelRect != null)
         {
             inspectorPanelRect.anchoredPosition = new Vector2(hiddenPositionX, inspectorPanelRect.anchoredPosition.y);
+            inspectorPanelRect.gameObject.SetActive(false);
         }
         if (emptyEffectsText != null) emptyEffectsText.gameObject.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        Logic.OnPhaseChanged += HandlePhaseChanged;
+    }
+
+    private void OnDisable()
+    {
+        Logic.OnPhaseChanged -= HandlePhaseChanged;
+    }
+
+    private void HandlePhaseChanged(PartialPhase phase)
+    {
+        // Ocultar al salir de Preparación / entrar a Clase, Tienda o Menú para despejar el salón
+        if (phase != PartialPhase.Preparation && isVisible)
+        {
+            ClosePanel();
+        }
+        else if (phase == PartialPhase.Menu && inspectorPanelRect != null)
+        {
+            inspectorPanelRect.gameObject.SetActive(false);
+        }
+    }
+
+    private void ApplyNotebookTheme()
+    {
+        UIThemeSO theme = UIThemeSO.Load();
+        if (theme == null || inspectorPanelRect == null) return;
+
+        Image panelBg = inspectorPanelRect.GetComponent<Image>();
+        if (panelBg != null) UIThemeSO.ApplySprite(panelBg, theme.cardPaper, new Color32(255, 249, 236, 255));
+
+        if (studentNameText != null) { UIThemeSO.ApplyFont(studentNameText, true); studentNameText.color = theme.inkDark; }
+        if (personalityText != null) { UIThemeSO.ApplyFont(personalityText, false); personalityText.color = theme.inkMuted; }
+        if (stateBadgeText != null) { UIThemeSO.ApplyFont(stateBadgeText, false); stateBadgeText.color = theme.inkGreen; }
+        if (stressText != null) { UIThemeSO.ApplyFont(stressText, false); stressText.color = theme.inkRed; }
+        if (learningText != null) { UIThemeSO.ApplyFont(learningText, false); learningText.color = theme.inkGreen; }
+        if (emptyEffectsText != null) { UIThemeSO.ApplyFont(emptyEffectsText, false); emptyEffectsText.color = theme.inkMuted; }
     }
 
     private void OnDestroy()
@@ -96,6 +145,7 @@ public class StudentInspectorUI : MonoBehaviour
         if (!isVisible)
         {
             isVisible = true;
+            if (inspectorPanelRect != null) inspectorPanelRect.gameObject.SetActive(true);
             if (transitionCoroutine != null) StopCoroutine(transitionCoroutine);
             transitionCoroutine = StartCoroutine(TransitionRoutine(true));
         }
@@ -157,10 +207,15 @@ public class StudentInspectorUI : MonoBehaviour
     {
         if (currentStudent == null) return;
         if (stressSlider != null) stressSlider.value = stress / currentStudent.maxStress;
-        if (stressText != null) stressText.text = $"{Mathf.RoundToInt(stress / currentStudent.maxStress * 100)}%";
+        if (stressText != null) stressText.text = $"Estrés: {Mathf.RoundToInt(stress / currentStudent.maxStress * 100)}%";
 
-        if (learningSlider != null) learningSlider.value = learning / currentStudent.maxLearning;
-        if (learningText != null) learningText.text = $"{Mathf.RoundToInt(learning / currentStudent.maxLearning * 100)}%";
+        if (learningSlider != null) learningSlider.value = currentStudent.LearningProgressNormalized;
+        if (learningText != null)
+        {
+            float quota = currentStudent.CurrentTargetQuota;
+            float rate = currentStudent.GetEffectiveLearningPerSecond();
+            learningText.text = $"Aprendizaje: {learning:F0}/{quota:F0} (+{rate:F1}/s)";
+        }
     }
 
     public void RefreshUI()
@@ -179,15 +234,12 @@ public class StudentInspectorUI : MonoBehaviour
         // 2. Estado Actual Badge
         if (stateBadgeText != null)
         {
-            stateBadgeText.text = GetStateDisplayName(currentStudent.currentState);
+            string riskSuffix = currentStudent.IsAtRisk ? " • <color=#B8333A>En Riesgo</color>" : "";
+            stateBadgeText.text = GetStateDisplayName(currentStudent.currentState) + riskSuffix;
         }
 
         // 3. Métricas
-        if (stressSlider != null) stressSlider.value = currentStudent.stressLevel / currentStudent.maxStress;
-        if (stressText != null) stressText.text = $"{Mathf.RoundToInt(currentStudent.stressLevel / currentStudent.maxStress * 100)}%";
-
-        if (learningSlider != null) learningSlider.value = currentStudent.learningLevel / currentStudent.maxLearning;
-        if (learningText != null) learningText.text = $"{Mathf.RoundToInt(currentStudent.learningLevel / currentStudent.maxLearning * 100)}%";
+        UpdateMetricsOnly(currentStudent.stressLevel, currentStudent.learningLevel);
 
         // 4. Lista de Efectos con Frases
         PopulateEffectRows();
@@ -197,14 +249,14 @@ public class StudentInspectorUI : MonoBehaviour
     {
         switch (state)
         {
-            case StudentState.Working: return "Trabajando 🟢";
-            case StudentState.Flow: return "¡En Flow! ⚡";
-            case StudentState.Distracted: return "Distraído 🟡";
-            case StudentState.Burnout: return "Burnout 🔥";
-            case StudentState.Resting: return "Descansando 💤";
-            case StudentState.Finished: return "Terminado 🎓";
-            case StudentState.DroppedOut: return "Baja ❌";
-            case StudentState.Graduated: return "Graduado 🏆";
+            case StudentState.Working: return "Trabajando";
+            case StudentState.Flow: return "EN FLOW!";
+            case StudentState.Distracted: return "Distraido";
+            case StudentState.Burnout: return "Burnout!";
+            case StudentState.Resting: return "Descansando";
+            case StudentState.Finished: return "Terminado (Tutor)";
+            case StudentState.DroppedOut: return "Baja";
+            case StudentState.Graduated: return "Graduado";
             default: return state.ToString();
         }
     }
@@ -221,6 +273,25 @@ public class StudentInspectorUI : MonoBehaviour
         spawnedRows.Clear();
 
         int effectCount = 0;
+
+        // 0. BONOS +BASE (Capa 1) y +MULT (Capa 2)
+        foreach (var bonus in currentStudent.activeBaseLearningBonuses)
+        {
+            if (Mathf.Approximately(bonus.Value, 0f)) continue;
+            bool isPositive = bonus.Value > 0f;
+            string sign = isPositive ? "+" : "";
+            CreateRow(GetModifierTitle(bonus.Key), $"{sign}{bonus.Value:F1} Base", GetFlavorPhrase(bonus.Key, bonus.Value, isPositive, true), isPositive, bonus.Key, GetModifierIcon(bonus.Key));
+            effectCount++;
+        }
+
+        foreach (var addMult in currentStudent.activeAdditiveLearningMults)
+        {
+            if (Mathf.Approximately(addMult.Value, 0f)) continue;
+            bool isPositive = addMult.Value > 0f;
+            string sign = isPositive ? "+" : "";
+            CreateRow(GetModifierTitle(addMult.Key), $"{sign}{addMult.Value:F1} Mult", GetFlavorPhrase(addMult.Key, addMult.Value, isPositive, true), isPositive, addMult.Key, GetModifierIcon(addMult.Key));
+            effectCount++;
+        }
 
         // 1. DIBUJAR BUFFS/DEBUFFS DE APRENDIZAJE (Exactamente igual que Multiplier / StudentUI)
         foreach (var buff in currentStudent.activeLearningBuffs)
@@ -244,7 +315,7 @@ public class StudentInspectorUI : MonoBehaviour
             if (Mathf.Approximately(buff.Value, 1f)) continue;
             
             // Regla de filtrado especial para FaltaPoco
-            if (buff.Key == ModifierID.FaltaPoco && buff.Value < 1.8f) continue;
+            if (buff.Key == ModifierID.FaltaPoco && buff.Value < 1.15f) continue;
 
             // En Estrés: mayor a 1 es Negativo (Rojo), menor a 1 es Positivo (Verde)
             bool isPositive = buff.Value < 1f;
@@ -260,7 +331,7 @@ public class StudentInspectorUI : MonoBehaviour
         // 3. ESTADOS ESPECIALES DE ALUMNO (Flow, Distracción, Burnout)
         if (currentStudent.currentState == StudentState.Flow)
         {
-            CreateRow("Estado de Flow", "x3.0 (Aprendizaje)", $"¡Imparable! {currentStudent.studentName} alcanzó la máxima concentración.", true, ModifierID.Sinergia);
+            CreateRow("Estado de Flow", $"x{currentStudent.flowLearningMultiplier:F1} (Aprendizaje)", $"¡Imparable! {currentStudent.studentName} alcanzó la máxima concentración.", true, ModifierID.Sinergia);
             effectCount++;
         }
         else if (currentStudent.currentState == StudentState.Distracted)
@@ -316,6 +387,13 @@ public class StudentInspectorUI : MonoBehaviour
             case ModifierID.Panico: return "Bloqueo por Estrés";
             case ModifierID.FaltaPoco: return "Cierre del Parcial";
             case ModifierID.GlobalTool_Exam: return "Examen Sorpresa";
+            case ModifierID.BullyAura: return "Intimidación del Bully";
+            case ModifierID.WaveThreat: return "Amenaza de Clase";
+            case ModifierID.ConceptualBlock: return "Bloqueo de Tema";
+            case ModifierID.PolicyBase: return "Manual / Política (+Base)";
+            case ModifierID.PolicyAdd: return "Política Activa (+Mult)";
+            case ModifierID.PolicyMult: return "Política Activa (xMult)";
+            case ModifierID.BossRule: return "Regla de Examen / Manual";
             default: return id.ToString();
         }
     }
@@ -370,6 +448,29 @@ public class StudentInspectorUI : MonoBehaviour
             case ModifierID.GlobalTool_Exam:
                 return $"{name} está respondiendo bajo presión el examen sorpresa.";
 
+            case ModifierID.BullyAura:
+                return $"Un Bully sin vigilancia molesta a {name} y eleva su estrés.";
+
+            case ModifierID.WaveThreat:
+                return $"Una oleada escolar está afectando al salón en este momento.";
+
+            case ModifierID.ConceptualBlock:
+                return $"Se atoró al 50%. Acerca a un Nerd/Tutor o usa Tarea/Asesoría para Golpe Crítico (+⚡).";
+
+            case ModifierID.PolicyBase:
+                return $"Tus Manuales de Estudio o Políticas están sumando aprendizaje base a {name}.";
+
+            case ModifierID.PolicyAdd:
+                return $"Una Política Escolar está sumando multiplicador aditivo al grupo.";
+
+            case ModifierID.PolicyMult:
+                return $"¡Combo multiplicativo activo por tus Políticas Escolares!";
+
+            case ModifierID.BossRule:
+                return isPositive
+                    ? $"Reducción de estrés activa gracias a tus Manuales o Políticas."
+                    : $"Presión extra de estrés provocada por la Regla del Jefe (Mesa Redonda).";
+
             default:
                 return isPositive
                     ? $"{name} cuenta con un efecto favorable en este momento."
@@ -395,5 +496,9 @@ public class StudentInspectorUI : MonoBehaviour
         }
 
         inspectorPanelRect.anchoredPosition = targetPos;
+        if (!show)
+        {
+            inspectorPanelRect.gameObject.SetActive(false);
+        }
     }
 }

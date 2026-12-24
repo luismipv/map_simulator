@@ -16,6 +16,7 @@ MonoBehaviour:
   spawnMode: 0
   totalRandomStudents: 5
   fixedStudentRoster: []
+  enablePreparationPhase: 1
   enableTimer: 1
   enableDistractions: 1
   enableSynergies: 1
@@ -30,14 +31,23 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 85829a54985e64014bdd6aea94e4579a, type: 2}
   - {fileID: 11400000, guid: 745a914ac48f34da196a28d98c57bd6c, type: 2}
   - {fileID: 11400000, guid: 918485bc529094ce99d8f236287dea9e, type: 2}
+  allowedGlobalTools:
+  - {fileID: 11400000, guid: f5fdb8992668f439ca06d631ad660eff, type: 2}
+  - {fileID: 11400000, guid: 53aa0de8b58f04ef186178210dc0ea9d, type: 2}
+  - {fileID: 11400000, guid: b5c3e2e9c86764899ada89cb11ca21f9, type: 2}
   startingMoney: 0
   moneyPerPass: 50
   maxDropouts: 3
   enableMoneyFines: 0
   totalPartials: 3
   initialLearningQuota: 100
-  quotaIncreasePerPartial: 50
-  maxGlobalTimer: 120
-  minGlobalTimer: 70
-  timeReductionPerPartial: 30
+  quotaIncreasePerPartial: 40
+  quotaMultiplierPerPartial: 1.4
+  inheritedStressRatio: 0.3
+  maxGlobalTimer: 35
+  minGlobalTimer: 30
+  timeReductionPerPartial: 0
   maxEndSemesterMultiplier: 2
+  teacherMaxEnergy: 5
+  teacherStartingEnergy: 3
+  teacherEnergyRechargeSeconds: 2.8

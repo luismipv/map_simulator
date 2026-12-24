@@ -5,6 +5,9 @@ public class ToolNag : TeacherTool
 {
     public override void ApplyToolEffect(Student target, Logic gameLogic)
     {
+        // Reacción caricaturesca de golpe/aplanado de cara al regañar
+        (target as Student3D)?.PlayNagSlapReaction();
+
         // 1. Le preguntamos a la personalidad cómo reacciona a ESTA herramienta (El Regaño)
         ToolReaction reaction = target.personalityData.GetReactionForTool(this);
 
@@ -16,8 +19,9 @@ public class ToolNag : TeacherTool
             
             target.ModifyStressInstant(finalStress); 
             target.ChangeState(StudentState.Working); // Lo regañas y vuelve a trabajar
-            target.ShowBubble($"¡Ya me pongo a trabajar!",Color.orange);
-            AudioManager.Instance.PostEvent("Student_Nag"); //SONIDO
+            target.ShowBubble($"¡Ya me pongo a trabajar!", Color.orange);
+            if (AudioManager.Instance != null) AudioManager.Instance.PostEvent("Student_Nag");
+            RoguelikeManager.Instance?.OnNagDistractedStudent(target);
             //Debug.Log($"¡Regañaste a {target.studentName}! Estrés: +{finalStress}");
         }
         else if (target.currentState == StudentState.Resting)

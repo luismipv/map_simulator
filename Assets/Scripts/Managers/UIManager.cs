@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -58,6 +59,13 @@ public class UIManager : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        TacticalHUD.EnsureExists(null);
+        ShopUI.EnsureExists();
+        BoletaEscolarUI.EnsureExists();
+    }
+
     // ==========================================
     // --- MÉTODOS PARA ACTUALIZAR LA PANTALLA ---
     // ==========================================
@@ -73,13 +81,14 @@ public class UIManager : MonoBehaviour
 
     public void UpdateTimer(float currentTime, float maxTime)
     {
+        float clamped = Mathf.Max(0f, currentTime);
         if (timerText != null) 
         {
-            int minutes = Mathf.FloorToInt(currentTime / 60f);
-            int seconds = Mathf.FloorToInt(currentTime % 60f);
+            int minutes = Mathf.FloorToInt(clamped / 60f);
+            int seconds = Mathf.FloorToInt(clamped % 60f);
             timerText.text = $"{minutes:D2}:{seconds:D2}";
         }
-        if (timerSlider != null) timerSlider.value = currentTime / maxTime; 
+        if (timerSlider != null) timerSlider.value = maxTime > 0.01f ? Mathf.Clamp01(clamped / maxTime) : 0f; 
    
     }
 
@@ -95,17 +104,18 @@ public class UIManager : MonoBehaviour
 
     public void UpdateExamUI(float timer, float timeToFade, float maxAlpha)
     {
+        float clamped = Mathf.Max(0f, timer);
         if (nextExamText != null) 
         {
             nextExamText.gameObject.SetActive(true); 
-            nextExamText.text = $"Siguiente Parcial: {Mathf.RoundToInt(timer)}s";
+            nextExamText.text = $"Siguiente Parcial: {Mathf.RoundToInt(clamped)}s";
         }
             
         if (tensionVignette != null)
         {
-            if (timer <= timeToFade)
+            if (clamped <= timeToFade)
             {
-                float fadePercentage = 1f - (timer / timeToFade);
+                float fadePercentage = 1f - (clamped / Mathf.Max(0.01f, timeToFade));
                 tensionVignette.alpha = fadePercentage * maxAlpha; 
             }
             else
@@ -144,8 +154,8 @@ public class UIManager : MonoBehaviour
         {
             examResultsText.text = $"<b>RESULTADOS DEL PARCIAL</b>\n" +
                                    $"<i>{modeDescription}</i>\n\n" +
-                                   $"<color=green>✅ Aprobados: {passed}</color>\n" +
-                                   $"<color=red>❌ Reprobados: {failed}</color>\n\n" +
+                                   $"<color=#1F7A4D>Aprobados: {passed}</color>\n" +
+                                   $"<color=#B8333A>Reprobados: {failed}</color>\n\n" +
                                    $"Bono Generado: ${moneyEarned}\n" +
                                    $"Presupuesto Total: ${totalMoney}";
         }
@@ -154,6 +164,17 @@ public class UIManager : MonoBehaviour
         {
             detailedResultsText.text = detailsLog;
         }
+    }
+
+    public void ShowExamResults(int passed, int failed, int moneyEarned, int totalMoney, ExamPenaltyMode mode, string detailsLog, List<StudentEvalData> evalData, int passingQuota, bool classFailed)
+    {
+        if (gameplayContainer != null) gameplayContainer.SetActive(false);
+        if (nextExamText != null) nextExamText.gameObject.SetActive(false);
+        if (tensionVignette != null) tensionVignette.alpha = 0f;
+        if (partialExamWarningUI != null) partialExamWarningUI.SetActive(false);
+        if (examResultsPanel != null) examResultsPanel.SetActive(false);
+
+        BoletaEscolarUI.EnsureExists().Show(passed, failed, moneyEarned, totalMoney, mode, detailsLog, evalData, passingQuota, classFailed);
     }
 
     public void ShowEndScreen(bool isFired, bool perfectSemester, int grads, int dropouts, int maxDropouts, int totalStudents)
@@ -165,17 +186,17 @@ public class UIManager : MonoBehaviour
 
         if (isFired)
         {
-            if (resultTitleText != null) resultTitleText.text = "<color=red>¡DESPEDIDO!</color>";
+            if (resultTitleText != null) resultTitleText.text = "<color=#B8333A>¡DESPEDIDO!</color>";
             if (statsText != null) statsText.text = $"El sindicato te reportó.\n\nGraduados: {grads}\nBajas: {dropouts} / {maxDropouts}";
         }
         else if (perfectSemester)
         {
-            if (resultTitleText != null) resultTitleText.text = "<color=green>¡SEMESTRE PERFECTO!</color>";
+            if (resultTitleText != null) resultTitleText.text = "<color=#1F7A4D>¡SEMESTRE PERFECTO!</color>";
             if (statsText != null) statsText.text = "¡Increíble! Todos tus alumnos aprobaron con honores.\nTus superiores están orgullosos.";
         }
         else
         {
-            if (resultTitleText != null) resultTitleText.text = "<color=yellow>¡SEMESTRE CONCLUIDO!</color>";
+            if (resultTitleText != null) resultTitleText.text = "<color=#B85C14>¡SEMESTRE CONCLUIDO!</color>";
             if (statsText != null) statsText.text = $"Lograste terminar el año escolar.\n\nGraduados: {grads} / {totalStudents}\nBajas: {dropouts}";
         }
     }

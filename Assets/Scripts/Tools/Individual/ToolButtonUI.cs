@@ -24,9 +24,33 @@ public class ToolButtonUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     private Image buttonImage;
     [SerializeField]private Image marker;
     private Button buttonComponent;
-    private Color selectedColor; // Lo calculamos en secreto
-    
-    // ¡ELIMINAMOS la referencia a 'Logic' porque ese script ya no existe!
+    private Color selectedColor;
+    private TextMeshProUGUI costBadgeText;
+
+    void OnEnable()
+    {
+        Logic.OnEnergyChanged += HandleEnergyChanged;
+        Logic.OnPhaseChanged += HandlePhaseChanged;
+        RefreshInteractable();
+    }
+
+    void OnDisable()
+    {
+        Logic.OnEnergyChanged -= HandleEnergyChanged;
+        Logic.OnPhaseChanged -= HandlePhaseChanged;
+    }
+
+    private void HandleEnergyChanged(float current, int max) => RefreshInteractable();
+    private void HandlePhaseChanged(PartialPhase phase) => RefreshInteractable();
+
+    private void RefreshInteractable()
+    {
+        if (buttonComponent == null || assignedTool == null) return;
+        bool inClass = Logic.Instance != null && Logic.Instance.currentPhase == PartialPhase.InClass;
+        bool canAfford = Logic.Instance != null && Logic.Instance.CanSpendEnergy(assignedTool.energyCost);
+        bool blockedByBoss = RoguelikeManager.Instance != null && RoguelikeManager.Instance.IsToolBlockedByBoss(assignedTool);
+        buttonComponent.interactable = inClass && canAfford && !blockedByBoss;
+    }
 
     void Start()
     {
@@ -36,14 +60,10 @@ public class ToolButtonUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         // --- MAGIA MATEMÁTICA PARA EL COLOR SELECCIONADO ---
         Color.RGBToHSV(baseColor, out float hue, out float saturation, out float value);
         
-        // Aumentamos saturación (máximo 1) y bajamos brillo (mínimo 0)
         float newSaturation = Mathf.Clamp01(saturation + saturationBoost);
         float newValue = Mathf.Clamp01(value - darknessBoost);
-        
-        // Convertimos de vuelta a RGB y lo guardamos
         selectedColor = Color.HSVToRGB(hue, newSaturation, newValue);
 
-        // Autoconfiguración estilo Mario Maker:
         if (assignedTool != null)
         {
             if (buttonImage != null && assignedTool.toolIcon != null)
@@ -54,20 +74,21 @@ public class ToolButtonUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
             if (buttonText != null && assignedTool.toolName != null)
             {
                 buttonText.text = assignedTool.toolName;
+                buttonText.margin = new Vector4(0f, 0f, 14f, 0f);
             }
+            EnsureCostBadge(assignedTool.energyCost);
 
-            // Escuchamos el clic nativo del botón y le avisamos a la lógica global
             if (buttonComponent != null)
             {
                 buttonComponent.onClick.AddListener(SelectThisTool);
             }
         }
 
-        // Pintamos el botón con su color normal al iniciar
         if (buttonImage != null)
         {
             buttonImage.color = baseColor;
         }
+        RefreshInteractable();
     }
 
     private void SelectThisTool()
@@ -137,5 +158,76 @@ public class ToolButtonUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
                 buttonText.text = assignedTool.toolName;
             }
         }
+    }
+
+    private void EnsureCostBadge(int cost)
+    {
+        if (costBadgeText != null)
+        {
+            costBadgeText.text = cost.ToString();
+            return;
+        }
+
+        UIThemeSO theme = UIThemeSO.Load();
+        Color inkDark = theme != null ? theme.inkDark : new Color32(50, 40, 74, 255);
+
+        Transform existing = transform.Find("CostBadge");
+        GameObject badgeObj;
+        if (existing != null)
+        {
+            badgeObj = existing.gameObject;
+        }
+        else
+        {
+            badgeObj = new GameObject("CostBadge", typeof(RectTransform), typeof(Image));
+            badgeObj.transform.SetParent(transform, false);
+        }
+
+        RectTransform rt = badgeObj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(1f, 0f);
+        rt.sizeDelta = new Vector2(38f, 34f);
+        rt.anchoredPosition = new Vector2(18f, -6f);
+        rt.localRotation = Quaternion.Euler(0f, 0f, -6f);
+
+        Image bg = badgeObj.GetComponent<Image>();
+        UIThemeSO.ApplySprite(bg, theme != null ? theme.postitYellow : null, new Color32(255, 232, 118, 255), true);
+        bg.raycastTarget = false;
+
+        // Clip decorativo chiquito arriba del post-it
+        if (theme != null && theme.decorPaperclip != null && badgeObj.transform.Find("Clip") == null)
+        {
+            GameObject clipObj = new GameObject("Clip", typeof(RectTransform), typeof(Image));
+            clipObj.transform.SetParent(badgeObj.transform, false);
+            RectTransform crt = clipObj.GetComponent<RectTransform>();
+            crt.anchorMin = new Vector2(0.5f, 1f);
+            crt.anchorMax = new Vector2(0.5f, 1f);
+            crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(14f, 22f);
+            crt.anchoredPosition = new Vector2(0f, 2f);
+            Image cImg = clipObj.GetComponent<Image>();
+            cImg.sprite = theme.decorPaperclip;
+            cImg.preserveAspect = true;
+            cImg.raycastTarget = false;
+        }
+
+        Transform lblTr = badgeObj.transform.Find("CostText");
+        GameObject lblObj = lblTr != null ? lblTr.gameObject : new GameObject("CostText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        if (lblTr == null) lblObj.transform.SetParent(badgeObj.transform, false);
+
+        RectTransform lrt = lblObj.GetComponent<RectTransform>();
+        lrt.anchorMin = Vector2.zero;
+        lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = Vector2.zero;
+        lrt.offsetMax = Vector2.zero;
+
+        costBadgeText = lblObj.GetComponent<TextMeshProUGUI>();
+        UIThemeSO.ApplyFont(costBadgeText, true);
+        costBadgeText.text = cost.ToString();
+        costBadgeText.fontSize = 19;
+        costBadgeText.alignment = TextAlignmentOptions.Center;
+        costBadgeText.color = inkDark;
+        costBadgeText.raycastTarget = false;
     }
 }

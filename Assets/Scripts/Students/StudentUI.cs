@@ -69,7 +69,8 @@ public class StudentUI : MonoBehaviour
         studentCore = GetComponent<Student>();
         Canvas myCanvas = GetComponentInChildren<Canvas>();
         if (myCanvas != null) myCanvas.worldCamera = Camera.main;
-        if (bubbleBackground != null) bubbleBackground.SetActive(false); 
+        if (bubbleBackground != null) bubbleBackground.SetActive(false);
+        if (GetComponent<StudentOverheadCard>() == null) gameObject.AddComponent<StudentOverheadCard>();
     }
 
     private void OnEnable()
@@ -98,10 +99,10 @@ public class StudentUI : MonoBehaviour
 
     private void Start()
     {
-        nameText.text = studentCore.studentName;
-        if (studentCore.personalityData != null)
+        if (nameText != null) nameText.text = studentCore.studentName;
+        if (personalityText != null && studentCore.personalityData != null)
         {
-            personalityText.text = $"Personalidad: {studentCore.personalityData.personalityNameEs}";
+            personalityText.text = studentCore.personalityData.personalityNameEs;
         }
         
         // Forzamos la actualización inicial de iconos
@@ -110,25 +111,33 @@ public class StudentUI : MonoBehaviour
 
     private void UpdateSliders(float stress, float learning)
     {
-        stressText.text = Mathf.RoundToInt(stress / studentCore.maxStress * 100).ToString() + "%";
-        stressSlider.value = stress / studentCore.maxStress; 
+        if (stressText != null)
+            stressText.text = Mathf.RoundToInt(stress / studentCore.maxStress * 100).ToString() + "%";
+        if (stressSlider != null)
+            stressSlider.value = stress / studentCore.maxStress; 
 
-        learningText.text = Mathf.RoundToInt(learning / studentCore.maxLearning * 100).ToString() + "%";
-        learningSlider.value = learning / studentCore.maxLearning; 
-
-        // ELIMINADO: RefreshMultipliersUI(); (Ya no ocurre cada frame)
+        float progress = studentCore.LearningProgressNormalized;
+        if (learningText != null)
+        {
+            if (studentCore.extraLearningPoints >= 1f)
+                learningText.text = $"100% +{Mathf.FloorToInt(studentCore.extraLearningPoints)}";
+            else
+                learningText.text = $"{Mathf.RoundToInt(progress * 100)}%";
+        }
+        if (learningSlider != null)
+            learningSlider.value = progress; 
     }
 
     private void UpdateStateMessages(StudentState newState)
     {
         if (newState == StudentState.Graduated)
         {
-            stressSlider.gameObject.SetActive(false);
-            learningSlider.gameObject.SetActive(false);
-            stressText.gameObject.SetActive(false);
-            learningText.gameObject.SetActive(false);
-            personalityText.gameObject.SetActive(false);
-            nameText.text = $"{studentCore.studentName}\n¡Graduado!";
+            if (stressSlider != null) stressSlider.gameObject.SetActive(false);
+            if (learningSlider != null) learningSlider.gameObject.SetActive(false);
+            if (stressText != null) stressText.gameObject.SetActive(false);
+            if (learningText != null) learningText.gameObject.SetActive(false);
+            if (personalityText != null) personalityText.gameObject.SetActive(false);
+            if (nameText != null) nameText.text = $"{studentCore.studentName} - Graduado!";
         }
 
         if (burnedOutMesssage != null) burnedOutMesssage.SetActive(newState == StudentState.Burnout);
@@ -137,8 +146,8 @@ public class StudentUI : MonoBehaviour
 
     private void HandleJokeFeedback(bool likedIt)
     {
-        if (likedIt) ShowBubble("😂", Color.green);
-        else ShowBubble("🙄", Color.red);
+        if (likedIt) ShowBubble("Jajaja!", Color.green);
+        else ShowBubble("Meh...", Color.red);
     }
 
     private void SpawnFloatingText(string message, Color color)
@@ -168,7 +177,14 @@ public class StudentUI : MonoBehaviour
             newText.transform.localPosition = new Vector3(randomX, 0.5f, 0);
 
             FloatingText ftScript = newText.GetComponent<FloatingText>();
-            if (ftScript != null) ftScript.Setup(data.message, data.color);
+            if (newText.activeInHierarchy && ftScript != null)
+            {
+                ftScript.Setup(data.message, data.color);
+            }
+            else
+            {
+                Destroy(newText);
+            }
 
             yield return new WaitForSeconds(0.2f); 
         }
@@ -180,16 +196,23 @@ public class StudentUI : MonoBehaviour
     {
         switch (id)
         {
-            case ModifierID.Personalidad: return "Personalidad 👤";
-            case ModifierID.Entorno: return "Entorno 🧠";
-            case ModifierID.Sinergia: return "Sinergia 🔗"; 
-            case ModifierID.Panico: return "Pánico 😱";
-            case ModifierID.Tutor: return "Alumno Tutor 🎓";
-            case ModifierID.FaltaPoco: return "¡Falta Poco! ⏰";
-            case ModifierID.Tool_Tutoring: return "Asesoría 📚";
-            case ModifierID.Tool_Nag: return "Regaño 💢";
-            case ModifierID.GlobalTool_Exam: return "Examen Sorpresa 📝";
-            default: return id.ToString(); 
+            case ModifierID.Personalidad: return "Personalidad";
+            case ModifierID.Entorno: return "Entorno";
+            case ModifierID.Sinergia: return "Sinergia";
+            case ModifierID.Panico: return "Pánico";
+            case ModifierID.Tutor: return "Alumno Tutor";
+            case ModifierID.FaltaPoco: return "Falta Poco";
+            case ModifierID.Tool_Tutoring: return "Asesoría";
+            case ModifierID.Tool_Nag: return "Regaño";
+            case ModifierID.GlobalTool_Exam: return "Examen Sorpresa";
+            case ModifierID.BullyAura: return "Intimidación";
+            case ModifierID.WaveThreat: return "Amenaza de Clase";
+            case ModifierID.ConceptualBlock: return "Bloqueo de Tema";
+            case ModifierID.PolicyBase: return "Manual (+Base)";
+            case ModifierID.PolicyAdd: return "Política (+Mult)";
+            case ModifierID.PolicyMult: return "Política (xMult)";
+            case ModifierID.BossRule: return "Regla de Jefe";
+            default: return id.ToString();
         }
     }
 
@@ -247,7 +270,7 @@ public class StudentUI : MonoBehaviour
 
     private void RefreshMultipliersUI() 
     {
-        if (multipliersContainer == null) return;
+        if (multipliersContainer == null || !multipliersContainer.activeInHierarchy) return;
 
         int stampCount = 0;
 
@@ -286,8 +309,8 @@ public class StudentUI : MonoBehaviour
             {
                 targetColor = negativeColor;
                 
-                // Si FaltaPoco es menor a 1.8, lo apagamos por completo para no saturar la UI
-                if (buff.Value < 1.8f) 
+                // Si FaltaPoco es menor a 1.15, lo apagamos por completo para no saturar la UI
+                if (buff.Value < 1.15f) 
                 {
                     multipliers[key].gameObject.SetActive(false);
                     continue; 
@@ -321,7 +344,8 @@ public class StudentUI : MonoBehaviour
             if (textComponent != null)
             {
                 textComponent.text = message;
-                textComponent.color = color; 
+                textComponent.color = UIThemeSO.GetReadableInkForWhiteBackground(color); 
+                UIThemeSO.ApplyFont(textComponent, false); 
                 
                 Vector2 textSize = textComponent.GetPreferredValues(message, maxBubbleWidth, Mathf.Infinity);
                 RectTransform bgRect = bubbleBackground.GetComponent<RectTransform>();
@@ -340,8 +364,9 @@ public class StudentUI : MonoBehaviour
                 Debug.LogError("¡OJO! No se encontró el componente TMP_Text en bubbleText.");
             }
 
+            float bubbleDuration = (!string.IsNullOrEmpty(message) && (message.Contains("DUDA!") || message.Contains("Me atore") || message.Contains("¡Me atoré!"))) ? 7f : 2.2f;
             if (hideBubbleCoroutine != null) StopCoroutine(hideBubbleCoroutine);
-            hideBubbleCoroutine = StartCoroutine(HideBubbleRoutine(2f)); 
+            hideBubbleCoroutine = StartCoroutine(HideBubbleRoutine(bubbleDuration)); 
         }
     }
 

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Tool_Relax
   m_EditorClassIdentifier: Assembly-CSharp::ToolRelax
   toolName: Descanso
-  toolDescription: Les doy 10 segundos de descanso, no los molestes.
+  toolDescription: "Descansa hasta 5s, recupera estr\xE9s y bloquea olas."
   toolIcon: {fileID: 0}
-  baseInstantStressRelief: -10
+  energyCost: 1
+  baseInstantStressRelief: -15

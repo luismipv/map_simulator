@@ -16,3 +16,4 @@ MonoBehaviour:
   globalToolDescription: "Cuenta un chiste, algunos los relajar\xE1 y se reir\xE1n,
     otros se ofender\xE1n y se estresar\xE1n m\xE1s."
   globalToolIcon: {fileID: 0}
+  energyCost: 2

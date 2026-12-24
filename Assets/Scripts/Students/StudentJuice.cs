@@ -44,65 +44,96 @@ public class StudentJuice : MonoBehaviour
     private bool isHovered = false;
     private Coroutine activeFlashCoroutine;
 
-
-   private void Start()
+    private void Start()
     {
-        warningImage.enabled = false;
+        if (warningImage != null) warningImage.enabled = false;
     }
-   private void Awake()
+
+    private void Awake()
     {
         studentCore = GetComponent<Student3D>();
-        if (statusImageParent == null) statusImageParent = GetComponentInChildren<Image>();
-        
-        // Le pedimos la posición AL SPRITE, no al padre.
-        originalPosition = statusImageParent.transform.localPosition; 
+        if (statusImageParent == null) statusImageParent = GetComponentInChildren<Image>(true);
+        if (statusImageParent != null)
+        {
+            originalPosition = statusImageParent.transform.localPosition; 
+        }
     }
 
     private void OnEnable()
     {
+        if (studentCore == null) return;
         studentCore.OnStateChanged += UpdateColor;
         studentCore.OnHoverChanged += HandleHover;
     }
 
     private void OnDisable()
     {
+        if (studentCore == null) return;
         studentCore.OnStateChanged -= UpdateColor;
         studentCore.OnHoverChanged -= HandleHover;
     }
 
     private void FixedUpdate()
     {
-        // Le preguntamos al cerebro su estrés actual para saber si temblamos
+        if (studentCore == null) return;
         HandleShakeEffect(studentCore.stressLevel, studentCore.currentState);
     }
 
     private void UpdateColor(StudentState newState)
     {
-        if (newState == StudentState.Graduated && statusImageParent != null)
+        if (newState == StudentState.Graduated)
         {
-            statusImageParent.enabled = false;
-            statusIconImage.color = finishedColor;
+            if (statusImageParent != null) statusImageParent.enabled = false;
+            if (statusIconImage != null) statusIconImage.color = finishedColor;
             return;
         }
 
+        Sprite targetSprite = null;
         switch (newState)
         {
-            case StudentState.Resting: colorOriginalDeEstado = restingColor; statusIconImage.sprite = restingIcon; warningImage.enabled = false; break;
-            case StudentState.Working: colorOriginalDeEstado = workingColor; statusIconImage.sprite = workingIcon; break;
-            case StudentState.Flow: colorOriginalDeEstado = flowColor; statusIconImage.sprite = flowIcon; statusIconImage.color = colorOriginalDeEstado; break;
-            case StudentState.Burnout: colorOriginalDeEstado = burnoutColor; statusIconImage.sprite = burnoutIcon; break;
-            case StudentState.DroppedOut: colorOriginalDeEstado = droppedOutColor; statusIconImage.sprite = droppedOutIcon; break;
-            case StudentState.Distracted: colorOriginalDeEstado = distractedColor; statusIconImage.sprite = distractedIcon; break;
-            case StudentState.Finished: colorOriginalDeEstado = finishedColor; statusIconImage.sprite = finishedIcon; break;
+            case StudentState.Resting:
+                colorOriginalDeEstado = restingColor;
+                targetSprite = restingIcon;
+                if (warningImage != null) warningImage.enabled = false;
+                break;
+            case StudentState.Working:
+                colorOriginalDeEstado = workingColor;
+                targetSprite = workingIcon;
+                break;
+            case StudentState.Flow:
+                colorOriginalDeEstado = flowColor;
+                targetSprite = flowIcon;
+                break;
+            case StudentState.Burnout:
+                colorOriginalDeEstado = burnoutColor;
+                targetSprite = burnoutIcon;
+                break;
+            case StudentState.DroppedOut:
+                colorOriginalDeEstado = droppedOutColor;
+                targetSprite = droppedOutIcon;
+                break;
+            case StudentState.Distracted:
+                colorOriginalDeEstado = distractedColor;
+                targetSprite = distractedIcon;
+                break;
+            case StudentState.Finished:
+                colorOriginalDeEstado = finishedColor;
+                targetSprite = finishedIcon;
+                break;
         }
 
-        if (statusImageParent != null && (StudentState.Distracted == newState || StudentState.Burnout == newState)){ 
-            statusImageParent.color = colorOriginalDeEstado;
-        }else {
-            statusImageParent.color = Color.white;
-        }
-        if (statusIconImage != null){
+        if (statusIconImage != null)
+        {
+            if (targetSprite != null) statusIconImage.sprite = targetSprite;
             statusIconImage.color = colorOriginalDeEstado;
+        }
+
+        if (statusImageParent != null)
+        {
+            if (newState == StudentState.Distracted || newState == StudentState.Burnout)
+                statusImageParent.color = colorOriginalDeEstado;
+            else
+                statusImageParent.color = Color.white;
         }
     }
 
@@ -116,62 +147,63 @@ public class StudentJuice : MonoBehaviour
     }
 
     private void HandleShakeEffect(float currentStress, StudentState state)
-{
-    if (currentStress >= burnoutWarningThreshold && 
-        state != StudentState.Burnout && 
-        state != StudentState.DroppedOut && 
-        state != StudentState.Graduated && 
-        state != StudentState.Resting)
     {
-        if (!isShaking)
+        StudentVFX vfx = studentCore != null ? studentCore.GetStudentVFX() : null;
+
+        if (currentStress >= burnoutWarningThreshold && 
+            state != StudentState.Burnout && 
+            state != StudentState.DroppedOut && 
+            state != StudentState.Graduated && 
+            state != StudentState.Resting)
         {
-            AudioManager.Instance.PostEvent("Student_About_To_BurnOut", this.gameObject);
-            
-            // Detenemos cualquier parpadeo anterior por seguridad
-            if (activeFlashCoroutine != null) StopCoroutine(activeFlashCoroutine);
-            
-            // Guardamos la nueva corrutina en la variable
-            activeFlashCoroutine = StartCoroutine(FlashCoroutine(warningImage)); 
-            
-            studentCore.GetStudentVFX().ActivateSmoke();
-            TutorialManager.Instance.ReportTrigger(TutorialTrigger.StudentAboutToBurnout);
+            if (!isShaking)
+            {
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.PostEvent("Student_About_To_BurnOut", this.gameObject);
+                
+                if (activeFlashCoroutine != null) StopCoroutine(activeFlashCoroutine);
+                if (warningImage != null) activeFlashCoroutine = StartCoroutine(FlashCoroutine(warningImage)); 
+                
+                if (vfx != null) vfx.ActivateSmoke();
+                TutorialManager.Instance?.ReportTrigger(TutorialTrigger.StudentAboutToBurnout);
+            }
+            isShaking = true;
+            if (statusImageParent != null)
+            {
+                statusImageParent.transform.localPosition = originalPosition + (Vector3)(UnityEngine.Random.insideUnitCircle * shakeIntensity);
+            }
         }
-        isShaking = true;
-        statusImageParent.transform.localPosition = originalPosition + (Vector3)(UnityEngine.Random.insideUnitCircle * shakeIntensity);
-    }
-    else if (isShaking)
-    {
-        statusImageParent.transform.localPosition = originalPosition;
-        isShaking = false;
-        studentCore.GetStudentVFX().DeactivateSmoke();
-        
-        // ¡Aquí detenemos la corrutina forzosamente!
-        if (activeFlashCoroutine != null)
+        else if (isShaking)
         {
-            StopCoroutine(activeFlashCoroutine);
-            activeFlashCoroutine = null;
+            if (statusImageParent != null) statusImageParent.transform.localPosition = originalPosition;
+            isShaking = false;
+            if (vfx != null) vfx.DeactivateSmoke();
+            
+            if (activeFlashCoroutine != null)
+            {
+                StopCoroutine(activeFlashCoroutine);
+                activeFlashCoroutine = null;
+            }
+            
+            if (warningImage != null) warningImage.enabled = false; 
         }
-        
-        warningImage.enabled = false; 
     }
-}
     
     private IEnumerator FlashCoroutine(Image warningImg)
-{
-    // El ciclo se repetirá infinitamente mientras siga trabajando
-    while (studentCore.currentState == StudentState.Working)
     {
-        warningImg.enabled = true;
-        yield return new WaitForSeconds(0.5f);
-        
-        // Si el estado cambia a mitad de la espera, salimos
-        if (studentCore.currentState != StudentState.Working) break;
+        if (warningImg == null) yield break;
+
+        while (studentCore != null && studentCore.currentState == StudentState.Working)
+        {
+            warningImg.enabled = true;
+            yield return new WaitForSeconds(0.5f);
+            
+            if (studentCore == null || studentCore.currentState != StudentState.Working) break;
+
+            warningImg.enabled = false;
+            yield return new WaitForSeconds(0.1f);
+        }
 
         warningImg.enabled = false;
-        yield return new WaitForSeconds(0.1f);
     }
-
-    // Nos aseguramos de apagar la imagen cuando el ciclo se rompa
-    warningImg.enabled = false;
-}
 }

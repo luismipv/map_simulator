@@ -9967,7 +9967,7 @@ MonoBehaviour:
     allowOverlap: 0
     randomPitchRange: 0.1
     randomVolumeRange: 0.11
-    startAtTime: 0.02
+    startAtTime: 0.16
     stopAtTime: 0
     loopStart: 0
     loopEnd: 0

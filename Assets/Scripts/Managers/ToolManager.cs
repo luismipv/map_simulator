@@ -60,13 +60,16 @@ public class ToolManager : MonoBehaviour
     // --- FUNCIONES CLÁSICAS DEL MANAGER ---
     public void SelectTool(TeacherTool newTool)
     {
-        currentModularTool = newTool;
+        // Permitir deseleccionar la herramienta actual para volver al modo inspección
+        if (currentModularTool == newTool)
+            currentModularTool = null;
+        else
+            currentModularTool = newTool;
         
         ToolButtonUI[] allButtons = UnityEngine.Object.FindObjectsByType<ToolButtonUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         
         foreach (ToolButtonUI btn in allButtons)
         {
-            // Ahora solo le mandamos la herramienta, el botón decide su color
             btn.UpdateVisualState(currentModularTool);
         }
     }
@@ -76,8 +79,30 @@ public class ToolManager : MonoBehaviour
         if (isTeacherBusy || currentModularTool == null || (Time.time < lastToolUsageTime + toolCooldown)) 
             return;
 
-        AudioManager.Instance.PostEvent("UI_Button_Press", this.gameObject); 
-        AudioManager.Instance.PostEvent("UI_Select", this.gameObject); 
+        if (Logic.Instance == null || Logic.Instance.currentPhase != PartialPhase.InClass)
+            return;
+
+        if (RoguelikeManager.Instance != null && RoguelikeManager.Instance.IsToolBlockedByBoss(currentModularTool))
+        {
+            student?.ShowFloatingText("Inspección del Director!", Color.red);
+            return;
+        }
+
+        // Validar si se puede aplicar ANTES de cobrar energía
+        if (!currentModularTool.CanApplyTo(student, Logic.Instance))
+            return;
+
+        if (!Logic.Instance.TrySpendEnergy(currentModularTool.energyCost))
+        {
+            student?.ShowFloatingText("¡Sin Energía! [ENERGY]", Color.yellow);
+            return;
+        }
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PostEvent("UI_Button_Press", this.gameObject); 
+            AudioManager.Instance.PostEvent("UI_Select", this.gameObject); 
+        }
         
         currentModularTool.ApplyToolEffect(student, Logic.Instance); 
         

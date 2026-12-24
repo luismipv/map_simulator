@@ -9,19 +9,20 @@ public class SlackerPersonalitySO : StudentPersonalitySO
     {
         if (student.currentState == StudentState.Working)
         {
-            // 1. Se distrae si está relajado y el nivel lo permite
-            if (student.stressLevel < 40f && distractionsEnabled)
+            // 1. Se distrae si está muy relajado (< 30%) y el nivel lo permite
+            if (student.stressLevel < 30f && distractionsEnabled)
             {
                 if (Random.value < 0.08f * Time.deltaTime)
                 {
                     student.ChangeState(StudentState.Distracted);
                     student.ShowBubble("Un descansito...", Color.orange);
                 }
+                student.RemoveLearningModifier(ModifierID.Panico);
             }
-            // 2. Acelerón de Pánico si se estresa mucho
-            else if (student.stressLevel >= 80f)
+            // 2. Pánico Productivo si se estresa mucho (>= 75%)
+            else if (student.stressLevel >= 75f)
             {
-                student.AddLearningModifier(ModifierID.Panico, 2.0f);
+                student.AddLearningModifier(ModifierID.Panico, 2.5f);
             }
             // 3. Limpieza
             else

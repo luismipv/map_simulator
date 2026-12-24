@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StudentPersonalitySO
   personalityType: 4
   personalityNameEs: Bully
-  learningRateMod: 0.6
-  stressRateMod: 0.8
+  learningRateMod: 0.7
+  stressRateMod: 0.6
   recoveryRateMod: 1
   spawnWeight: 2
   toolReactions:

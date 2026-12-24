@@ -20,9 +20,24 @@ public class StudentEffectRowUI : MonoBehaviour
 
     public void SetupEffect(string title, string badge, string flavorPhrase, bool isPositive, Sprite icon = null)
     {
-        if (titleText != null) titleText.text = title;
-        if (badgeText != null) badgeText.text = badge;
-        if (flavorPhraseText != null) flavorPhraseText.text = flavorPhrase;
+        UIThemeSO theme = UIThemeSO.Load();
+        if (titleText != null)
+        {
+            UIThemeSO.ApplyFont(titleText, true);
+            titleText.text = title;
+            if (theme != null) titleText.color = theme.inkDark;
+        }
+        if (badgeText != null)
+        {
+            UIThemeSO.ApplyFont(badgeText, true);
+            badgeText.text = badge;
+        }
+        if (flavorPhraseText != null)
+        {
+            UIThemeSO.ApplyFont(flavorPhraseText, false);
+            flavorPhraseText.text = flavorPhrase;
+            if (theme != null) flavorPhraseText.color = theme.inkMuted;
+        }
 
         if (iconImage != null)
         {
@@ -37,8 +52,12 @@ public class StudentEffectRowUI : MonoBehaviour
             }
         }
 
-        Color mainColor = isPositive ? positiveColor : negativeColor;
-        Color bgColor = isPositive ? positiveBgColor : negativeBgColor;
+        Color mainColor = isPositive
+            ? (theme != null ? theme.inkGreen : positiveColor)
+            : (theme != null ? theme.inkRed : negativeColor);
+        Color bgColor = isPositive
+            ? new Color32(214, 242, 224, 255)
+            : new Color32(252, 220, 222, 255);
 
         if (badgeText != null) badgeText.color = mainColor;
         if (badgeBackground != null) badgeBackground.color = bgColor;
